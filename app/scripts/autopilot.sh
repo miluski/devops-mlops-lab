@@ -11,11 +11,12 @@ SESSION_SECONDS=21600
 log() { echo "$(date '+%F %T') $*" | tee -a .loop/autopilot.log; }
 
 enter_clone() {
-  local root clone exclude
+  local root clone exclude new=
   root=$(git rev-parse --show-toplevel)
   clone=$root/.autopilot
   if [ ! -d "$clone/.git" ]; then
     git clone --quiet "$(git remote get-url origin)" "$clone"
+    new=1
     exclude=$(git rev-parse --path-format=absolute --git-path info/exclude)
     grep -qx '/.autopilot/' "$exclude" 2>/dev/null || echo '/.autopilot/' >> "$exclude"
   fi
@@ -23,6 +24,13 @@ enter_clone() {
   git -C "$clone" config user.name "$(git config user.name)"
   git -C "$clone" config user.email "$(git config user.email)"
   cd "$clone/app"
+  if [ -n "$new" ]; then trust_help; exit 2; fi
+}
+
+# Claude ignores the project's allow list until the owner has trusted the folder.
+trust_help() {
+  echo "autopilot: trust its folder once, then start autopilot again:" >&2
+  echo "  cd '$PWD' && claude      # accept the trust prompt, then /exit" >&2
 }
 
 lock() {
@@ -51,6 +59,8 @@ session() {
     claude -p "$1" --permission-mode acceptEdits </dev/null >.loop/last-session.txt 2>&1
 }
 
+untrusted() { grep -q 'this workspace has not been trusted' .loop/last-session.txt; }
+
 main() {
   cd "$(dirname "$0")/.."
   enter_clone
@@ -69,12 +79,14 @@ main() {
     if [ "$idle" = 0 ] && [ -n "$(./scripts/prs.sh list)" ]; then prompt=/review-prs; fi
     log "start $prompt"
     if ! session "$prompt"; then
+      if untrusted; then trust_help; log "STOPPED: folder is not trusted"; exit 2; fi
       errors=$((errors + 1))
       log "session failed ($errors): $(tail -n 1 .loop/last-session.txt)"
       [ "$errors" -lt "$MAX_ERRORS" ] || { log "STOPPED: too many failed sessions"; exit 1; }
       sleep "${AUTOPILOT_WAIT:-900}"
       continue
     fi
+    if untrusted; then trust_help; log "STOPPED: folder is not trusted"; exit 2; fi
     errors=0
     cat .loop/last-session.txt >> .loop/autopilot.log
     if [ "$prompt" = /build ] && grep -qx 'ROADMAP DONE' .loop/last-session.txt; then log "DONE: every feature is merged"; exit 0; fi

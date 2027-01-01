@@ -22,6 +22,7 @@ case "$SCENARIO.$n" in
   good.4) [ "$(git branch --show-current)" = main ] && [ ! -e half ] && ship ;;
   good.5) echo "ROADMAP DONE" ;;
   stuck.*) echo "no luck" ;;
+  untrusted.*) echo "Ignoring 7 entries: this workspace has not been trusted." >&2 ;;
 esac
 C
 chmod +x "$tmp/bin/"*
@@ -37,6 +38,8 @@ setup() {
   echo .loop/ > app/.gitignore
   git add . && git commit -qm init && git push -q origin main
   echo mine > app/owner-edit
+  if ./app/scripts/autopilot.sh > "$tmp/out" 2>&1; then echo "FAIL: first run must ask for trust"; exit 1; fi
+  grep -q "trust its folder once" "$tmp/out" && [ ! -e "$CALLS" ] || { echo "FAIL: trust help"; exit 1; }
 }
 setup
 SCENARIO=good ./app/scripts/autopilot.sh > "$tmp/out" || { cat "$tmp/out"; echo "FAIL: good run"; exit 1; }
@@ -49,4 +52,7 @@ setup
 if SCENARIO=stuck ./app/scripts/autopilot.sh > "$tmp/out"; then echo "FAIL: stuck run succeeded"; exit 1; fi
 grep -q "STOPPED: 3 sessions" "$tmp/out"
 [ "$(wc -l < "$CALLS" | tr -d ' ')" = 3 ] || { echo "FAIL: stuck calls"; exit 1; }
+setup
+if SCENARIO=untrusted ./app/scripts/autopilot.sh > "$tmp/out" 2>&1; then echo "FAIL: ran untrusted"; exit 1; fi
+grep -q "not trusted" "$tmp/out" && [ "$(wc -l < "$CALLS" | tr -d ' ')" = 1 ] || { echo "FAIL: untrusted"; exit 1; }
 echo "autopilot ok"
