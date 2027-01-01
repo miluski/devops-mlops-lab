@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": ["Bash(./scripts/ship.sh *)"],
+    "deny": [
+      "Edit(/.claude/**)",
+      "Edit(/.loop/**)",
+      "Edit(/scripts/**)",
+      "Edit(/Makefile)",
+      "Edit(/CLAUDE.md)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": ["./scripts/ship.sh *"],
+    "filesystem": {
+      "allowWrite": ["../.git", "~/.cache/uv", "~/.local/share/uv", "~/Library/pnpm", "~/Library/Caches/pnpm"]
+    },
+    "network": {
+      "allowLocalBinding": true,
+      "allowedDomains": ["pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "github.com"]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_verdict.py\"" }]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "reviewer-code|reviewer-security",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_verdict.py\"" }]
+      }
+    ]
+  }
+}

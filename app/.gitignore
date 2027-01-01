@@ -1,0 +1,14 @@
+.loop/
+.claude/settings.local.json
+.venv/
+__pycache__/
+.*_cache/
+.coverage
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.db
+.env
+.env.*
+!.env.example

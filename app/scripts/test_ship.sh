@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Self-check for ship.sh: real git repos, fake gh. Run with `make test-harness`.
+set -euo pipefail
+ship=$(cd "$(dirname "$0")" && pwd)/ship.sh
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/ship.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+export GIT_CONFIG_GLOBAL=$tmp/gitconfig SHIP_POLL_SECONDS=0
+git config --file "$GIT_CONFIG_GLOBAL" user.name t
+git config --file "$GIT_CONFIG_GLOBAL" user.email t@example.com
+git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
+
+mkdir "$tmp/bin"
+cat > "$tmp/bin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "pr list") echo 0 ;;
+  "pr create") ;;
+  "pr view") echo "${FAKE_CHECKS:-0}" ;;
+  "pr checks") exit "${FAKE_CI_EXIT:-0}" ;;
+  "pr merge") git push --quiet origin "$3:main" ;;
+  *) echo "unexpected gh $*" >&2; exit 9 ;;
+esac
+GH
+chmod +x "$tmp/bin/gh"
+export PATH=$tmp/bin:$PATH
+
+setup() {
+  rm -rf "$tmp/origin" "$tmp/repo"
+  git init -q --bare "$tmp/origin"
+  git init -q "$tmp/repo"
+  cd "$tmp/repo"
+  git remote add origin "$tmp/origin"
+  mkdir -p app/scripts app/tests infra
+  cp "$ship" app/scripts/
+  echo .loop/ > app/.gitignore
+  printf 'def test_a():\n    assert True\n\n\ndef test_b():\n    assert True\n' > app/tests/test_a.py
+  git add . && git commit -qm init && git push -q origin main
+  git switch -qc feat/x
+  cd app
+  echo 'x = 1' > code.py
+  git add . && git commit -qm feat
+}
+pass() {
+  mkdir -p .loop
+  for gate in check reviewer-code reviewer-security; do echo PASS > ".loop/$gate.$(git rev-parse HEAD:./)"; done
+}
+commit() { git add -A .. && git commit -qm change; }
+run() { ./scripts/ship.sh "feat: x" 001/1 2>&1; }
+refuses() {
+  if out=$(run); then echo "FAIL: shipped, expected refusal: $1"; exit 1; fi
+  grep -q "$1" <<<"$out" || { echo "FAIL: expected '$1', got: $out"; exit 1; }
+}
+
+setup; pass; run | grep -q "SHIPPED 001/1" || { echo "FAIL: happy path"; exit 1; }
+[ "$(git show origin/main:app/code.py)" = "x = 1" ] || { echo "FAIL: not merged"; exit 1; }
+setup; pass; echo y > new.py; refuses "uncommitted changes"
+setup; refuses "no check result"
+setup; pass; rm .loop/reviewer-security.*; refuses "no reviewer-security result"
+setup; pass; echo FAIL > ".loop/reviewer-code.$(git rev-parse HEAD:./)"; refuses "reviewer-code result is FAIL"
+setup; pass; echo 'x = 2' > code.py; commit; refuses "no check result"
+setup; echo x > ../infra/x; commit; pass; refuses "outside app/"
+setup; echo '# x' >> scripts/ship.sh; commit; pass; refuses "harness changed"
+setup; echo x > Dockerfile; commit; pass; refuses "written by hand"
+setup; git rm -q tests/test_a.py; commit; pass; refuses "test files deleted"
+setup; printf 'def test_a():\n    assert True\n' > tests/test_a.py; commit; pass; refuses "tests were removed"
+setup; printf '\n\n@pytest.mark.skip\ndef test_c():\n    pass\n' >> tests/test_a.py; commit; pass; refuses "suppressed check"
+
+# main moves on: platform-only commits keep verdicts valid after a rebase
+setup; pass; git switch -q main; echo x > ../infra/x; commit; git push -q origin main; git switch -q feat/x
+refuses "behind main"
+git rebase -q origin/main; run | grep -q SHIPPED || { echo "FAIL: rebase over platform change"; exit 1; }
+
+with_workflow() {
+  setup; git switch -q main; mkdir -p ../.github/workflows; echo x > ../.github/workflows/ci.yml
+  commit; git push -q origin main; git switch -q feat/x; git rebase -q main; pass
+}
+with_workflow; refuses "no check started"
+with_workflow; FAKE_CHECKS=1 FAKE_CI_EXIT=1 refuses "CI failed"
+with_workflow; FAKE_CHECKS=1 run | grep -q SHIPPED || { echo "FAIL: green CI"; exit 1; }
+echo "ship ok"
