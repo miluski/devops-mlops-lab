@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# The only route to main: verify every gate, then push, open a PR and squash-merge it.
+# The only route to GitHub and main.
+# With --open: verify the static gates and `make check`, push, and open the PR for review.
+# Without: do the same, post the agents' reviews on the PR, and squash-merge it if every gate passed.
 # Runs outside the sandbox, so it must never execute application code.
-# Usage: ./scripts/ship.sh "<conventional commit title>" <spec>/<task>
+# Usage: ./scripts/ship.sh [--open] "<conventional commit title>" <spec>/<task>   (task is "none" for a PR without a spec)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "ship: $*" >&2; exit 1; }
 
-[ $# -eq 2 ] || die 'usage: ship.sh "<title>" <spec>/<task>'
+open=
+if [ "${1:-}" = --open ]; then open=1; shift; fi
+[ $# -eq 2 ] || die 'usage: ship.sh [--open] "<title>" <spec>/<task>'
 title=$1 task=$2
-[[ $task =~ ^[0-9]{3}/[0-9]+$ ]] || die "task must look like 001/2"
+[[ $task =~ ^([0-9]{3}/[0-9]+|none)$ ]] || die "task must look like 001/2, or be none"
 branch=$(git symbolic-ref --short HEAD) || die "not on a branch"
 [ "$branch" != main ] || die "on main, work on a feature branch"
 [ -z "$(git status --porcelain .)" ] || die "app/ has uncommitted changes"
@@ -41,23 +45,37 @@ count() { grep -cE "^$1[[:space:]]*((async )?def test_|(it|test)(\.each)?\()" <<
 [ "$(count '-')" -le "$(count '[+]')" ] || die "tests were removed"
 
 tree=$(git rev-parse HEAD:./)
-gates=(check reviewer-code reviewer-security)
+require() {
+  local result
+  result=$(cat ".loop/$1.$tree" 2>/dev/null) || die "no $1 result for the current code"
+  [ "$result" = PASS ] || die "$1 result is $result. The PR stays open."
+}
+require check
+gates=(reviewer-code reviewer-security)
 if grep -q "^${app}web/" <<<"$changed"; then gates+=(reviewer-design); fi
-for gate in "${gates[@]}"; do
-  result=$(cat ".loop/$gate.$tree" 2>/dev/null) || die "no $gate result for the current code"
-  [ "$result" = PASS ] || die "$gate result is $result"
-done
 
 sha=$(git rev-parse HEAD)
 body="Spec: $task
 
-Gates passed on tree $tree: ${gates[*]}.
+\`make check\` passed. Agents review this PR in the comments and merge it when every gate passes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 git push --quiet --force-with-lease -u origin "$branch"
 if [ "$(gh pr list --head "$branch" --json number --jq length)" = 0 ]; then
   gh pr create --base main --head "$branch" --title "$title" --body "$body"
 fi
+if [ -n "$open" ]; then echo "OPENED $task"; exit; fi
+
+root=$(git rev-parse --show-toplevel)
+for gate in "${gates[@]}"; do
+  review=.loop/$gate.$tree.md
+  [ -f "$review" ] || continue
+  # Public comment: hide local paths, and break @names so that no GitHub user is notified.
+  { echo "### $gate"; echo; sed -e "s|$root/||g" -e "s|$HOME|~|g" -e $'s/@/@\u200b/g' "$review" | head -c 60000; } |
+    gh pr comment "$branch" --body-file - >/dev/null
+  mv "$review" "${review%.md}.posted"
+done
+for gate in "${gates[@]}"; do require "$gate"; done
 
 if [ -n "$(git ls-tree -r --full-tree --name-only origin/main -- .github/workflows/)" ]; then
   for _ in {1..12}; do

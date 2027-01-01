@@ -5,7 +5,8 @@ An online shop built by agents: FastAPI services in `services/`, React microfron
 Start Claude Code in this directory, then run `/build <idea or spec number>`. Started from the repo root, the agents, hooks and gates here do not load.
 
 - `make check` runs every gate. Run it exactly like that from `app/`, so the hook can record the result.
-- `./scripts/ship.sh` is the only way to push or merge.
+- `./scripts/ship.sh` is the only way to push, open a PR or merge. It also posts the reviews on the PR.
+- `/review-prs` reviews, fixes and merges the open app PRs. A draft PR is parked: agents leave it to the owner.
 - Specs belong to `planner`, tests to `test-author`, `DESIGN.md`, `PRODUCT.md` and `design/` to `ux-researcher`, code to the dev agents.
 - Every agent works with the `caveman` and `ponytail` skills. Files, commits and PRs are written in normal prose.
 - `./scripts/look.sh <url> <name>` takes phone and desktop screenshots into `.look/`. Read the images to judge a page.

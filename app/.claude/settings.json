@@ -4,6 +4,7 @@
     "defaultMode": "acceptEdits",
     "allow": [
       "Bash(./scripts/ship.sh *)",
+      "Bash(./scripts/prs.sh *)",
       "Bash(./scripts/look.sh *)",
       "Bash(./scripts/add-skill.sh *)",
       "Skill",
@@ -24,6 +25,7 @@
     "allowUnsandboxedCommands": false,
     "excludedCommands": [
       "./scripts/ship.sh *",
+      "./scripts/prs.sh *",
       "./scripts/look.sh *",
       "./scripts/add-skill.sh *"
     ],

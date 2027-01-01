@@ -25,15 +25,15 @@ You are the orchestrator. Delegate all specs, tests, code and reviews to the age
 4. **Tests:** send the spec path and task number to `test-author`.
 5. **Code:** send the same, plus the test report, to `backend-dev` or `frontend-dev`.
 6. **Check:** run exactly `make check` from `app/` with a 10-minute timeout, in the foreground, with nothing else in the command. A hook records the pass.
-7. **Review:** start `reviewer-code` and `reviewer-security` in parallel, plus `reviewer-design` if `web/` changed. Give `reviewer-design` only the spec path, the task number and how to start the app, never the developer's reasoning. Commit nothing while they run.
-8. **Fix:** on a failed check or verdict, send the exact findings to the dev agent, or to `test-author` if the finding is about tests. Then repeat from step 6. All reviewers review again after any change.
-9. **Ship:** run `./scripts/ship.sh "<conventional commit title>" NNN/T`. If the branch is behind main, run `git rebase origin/main` and retry. If it then reports a missing result, repeat from step 6.
+7. **Open the PR:** `./scripts/ship.sh --open "<conventional commit title>" NNN/T`. Repeat it after every fix, so the PR shows the current code.
+8. **Review:** start `reviewer-code` and `reviewer-security` in parallel, plus `reviewer-design` if `web/` changed. Give `reviewer-design` only the spec path, the task number and how to start the app, never the developer's reasoning. Commit nothing while they run.
+9. **Merge or fix:** run `./scripts/ship.sh "<same title>" NNN/T`. It posts the reviews on the PR and merges when every gate passed. If it refuses because of a verdict or CI, send the exact findings to the dev agent, or to `test-author` if the finding is about tests. Then repeat from step 6. All reviewers review again after any change. If the branch is behind main, run `git rebase origin/main` and retry. If it then reports a missing result, repeat from step 6.
 
 Work on one task at a time. Give agents file paths and findings, not your own summary of the spec.
 
 ## Stop
 
-Stop, leave the branch as it is, and report when:
+Stop, turn an open PR into a draft with `./scripts/prs.sh park <number>`, and report when:
 
 - a task has failed 3 fix rounds
 - an agent says a spec or test is wrong, and `planner` or `test-author` cannot settle it from `000-shop.md` and the spec

@@ -14,7 +14,8 @@ cat > "$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
 case "$1 $2" in
   "pr list") echo 0 ;;
-  "pr create") ;;
+  "pr create") echo created >> "$GH_LOG" ;;
+  "pr comment") cat >> "$GH_LOG" ;;
   "pr view") echo "${FAKE_CHECKS:-0}" ;;
   "pr checks") exit "${FAKE_CI_EXIT:-0}" ;;
   "pr merge") git push --quiet origin "$3:main" ;;
@@ -22,7 +23,7 @@ case "$1 $2" in
 esac
 GH
 chmod +x "$tmp/bin/gh"
-export PATH=$tmp/bin:$PATH
+export PATH=$tmp/bin:$PATH GH_LOG=$tmp/gh.log
 
 setup() {
   rm -rf "$tmp/origin" "$tmp/repo"
@@ -71,6 +72,21 @@ setup; mkdir web; echo '/* impeccable-disable */' > web/a.css; commit; pass; ref
 setup; mkdir -p .claude/skills/new; echo x > .claude/skills/new/SKILL.md; commit; pass
 run | grep -q SHIPPED || { echo "FAIL: new skill"; exit 1; }
 git switch -qc feat/y; echo y > .claude/skills/new/SKILL.md; commit; pass; refuses "harness changed"
+
+# the PR opens before review, and reviews are posted even when they fail
+setup; pass; rm .loop/reviewer-*; : > "$GH_LOG"
+./scripts/ship.sh --open "feat: x" 001/1 2>&1 | grep -q "OPENED 001/1" || { echo "FAIL: open"; exit 1; }
+grep -q created "$GH_LOG" || { echo "FAIL: no PR"; exit 1; }
+[ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ] || { echo "FAIL: --open merged"; exit 1; }
+tree=$(git rev-parse HEAD:./)
+echo FAIL > ".loop/reviewer-code.$tree"; echo PASS > ".loop/reviewer-security.$tree"
+echo "BLOCKING $(git rev-parse --show-toplevel)/app/code.py:1: bug, see @someone" > ".loop/reviewer-code.$tree.md"
+refuses "reviewer-code result is FAIL"
+grep -q "^BLOCKING app/code.py:1: bug" "$GH_LOG" || { echo "FAIL: review not posted"; exit 1; }
+if grep -q "@someone" "$GH_LOG"; then echo "FAIL: comment notifies a user"; exit 1; fi
+refuses "reviewer-code result is FAIL"
+[ "$(grep -c BLOCKING "$GH_LOG")" = 1 ] || { echo "FAIL: posted twice"; exit 1; }
+setup; rm -rf .loop; if out=$(./scripts/ship.sh --open "feat: x" 001/1 2>&1); then echo "FAIL: opened unchecked"; exit 1; fi
 
 # main moves on: platform-only commits keep verdicts valid after a rebase
 setup; pass; git switch -q main; echo x > ../infra/x; commit; git push -q origin main; git switch -q feat/x
