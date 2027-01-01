@@ -85,17 +85,18 @@ if [ "$(gh pr list --head "$branch" --json number --jq length)" = 0 ]; then
 else
   gh pr ready "$branch" >/dev/null  # A parked draft is back in review.
 fi
-if [ -n "$open" ]; then echo "OPENED $task"; exit; fi
 
+# Also posts reviews of earlier versions of this branch that were never posted, such as a FAIL that went straight to a fix.
 root=$(git rev-parse --show-toplevel)
-for gate in "${gates[@]}"; do
-  review=.loop/$gate.$tree.md
-  [ -f "$review" ] || continue
+for review in .loop/reviewer-*.md; do
+  [ -f "$review" ] && [ "$(head -n 1 "$review")" = "<!-- $branch -->" ] || continue
+  gate=${review#.loop/}
   # Public comment: hide local paths, and break @names so that no GitHub user is notified.
-  { echo "### $gate"; echo; sed -e "s|$root/||g" -e "s|$HOME|~|g" -e $'s/@/@\u200b/g' "$review" | head -c 60000; } |
+  { echo "### ${gate%%.*}"; echo; sed -e "s|$root/||g" -e "s|$HOME|~|g" -e $'s/@/@\\u200b/g' "$review" | head -c 60000; } |
     gh pr comment "$branch" --body-file - >/dev/null
   mv "$review" "${review%.md}.posted"
 done
+if [ -n "$open" ]; then echo "OPENED $task"; exit; fi
 for gate in "${gates[@]}"; do require "$gate"; done
 
 if [ -n "$(git ls-tree -r --full-tree --name-only origin/main -- .github/workflows/)" ]; then
