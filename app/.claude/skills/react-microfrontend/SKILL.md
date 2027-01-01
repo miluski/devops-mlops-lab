@@ -21,6 +21,8 @@ web/<name>/
 - The shell keeps working when a microfrontend fails to load.
 - API addresses are read at runtime, not baked in at build time.
 - Every view that loads data handles loading, empty and error states.
+- `DESIGN.md` decides the look. Put its values in one shared set of CSS custom properties per app, never as loose numbers or colors in components.
+- `make check` scans `src` for AI-slop patterns. Fix the design, never silence the rule.
 - Use semantic HTML, labels and visible focus. Everything works with a keyboard and at phone width.
 - Validate API responses at the boundary. No `any`.
 - If pnpm blocks a dependency's install script, approve only that package and say so in the report.

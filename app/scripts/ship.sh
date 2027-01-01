@@ -21,7 +21,11 @@ app=$(git rev-parse --show-prefix)
 changed=$(git -c core.quotePath=false diff --no-renames --name-only origin/main HEAD)
 [ -n "$changed" ] || die "nothing to ship"
 if bad=$(grep -v "^$app" <<<"$changed"); then die "changes outside $app: $bad"; fi
-if bad=$(grep -E "^$app(\.claude/|scripts/|Makefile$|CLAUDE\.md$)" <<<"$changed"); then die "harness changed: $bad"; fi
+while read -r file; do
+  # A skill folder that main does not have yet is an install, not a change to the gates.
+  if [[ $file =~ ^"$app".claude/skills/([^/]+)/ ]] && ! git cat-file -e "origin/main:$app.claude/skills/${BASH_REMATCH[1]}" 2>/dev/null; then continue; fi
+  die "harness changed: $file"
+done < <(grep -E "^$app(\.claude/|scripts/|Makefile$|CLAUDE\.md$)" <<<"$changed")
 if bad=$(grep -iE '(^|/)(dockerfile[^/]*|[^/]*\.dockerfile|containerfile[^/]*|\.dockerignore|(docker-)?compose[^/]*\.ya?ml|\.github/.*)$' <<<"$changed"); then
   die "platform files are written by hand: $bad"
 fi
@@ -30,14 +34,16 @@ deleted=$(git -c core.quotePath=false diff -M --diff-filter=D --name-only origin
 if bad=$(grep -E '(^|/)(tests|__tests__|e2e)/|(^|/)test_[^/]*\.py$|\.(test|spec)\.[jt]sx?$' <<<"$deleted"); then
   die "test files deleted: $bad"
 fi
-code=$(git diff -M -U0 origin/main HEAD -- '*.py' '*.toml' '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs')
-suppress='pytest\.(mark\.)?(skip|xfail|importorskip)|unittest\.skip|\b(it|test|describe)\.(skip|only|todo)|# *noqa|type: *ignore|# *nosec|pragma: *no cover|ignore_errors|eslint-disable|@ts-(ignore|expect-error|nocheck)|(v8|c8|istanbul) ignore|gitleaks:allow'
+code=$(git diff -M -U0 origin/main HEAD -- '*.py' '*.toml' '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.css' '*.html' ':(exclude).claude')
+suppress='pytest\.(mark\.)?(skip|xfail|importorskip)|unittest\.skip|\b(it|test|describe)\.(skip|only|todo)|# *noqa|type: *ignore|# *nosec|pragma: *no cover|ignore_errors|eslint-disable|@ts-(ignore|expect-error|nocheck)|(v8|c8|istanbul) ignore|gitleaks:allow|impeccable-disable'
 if bad=$(grep -E '^\+' <<<"$code" | grep -E "$suppress"); then die "skipped test or suppressed check: $bad"; fi
 count() { grep -cE "^$1[[:space:]]*((async )?def test_|(it|test)(\.each)?\()" <<<"$code" || true; }
 [ "$(count '-')" -le "$(count '[+]')" ] || die "tests were removed"
 
 tree=$(git rev-parse HEAD:./)
-for gate in check reviewer-code reviewer-security; do
+gates=(check reviewer-code reviewer-security)
+if grep -q "^${app}web/" <<<"$changed"; then gates+=(reviewer-design); fi
+for gate in "${gates[@]}"; do
   result=$(cat ".loop/$gate.$tree" 2>/dev/null) || die "no $gate result for the current code"
   [ "$result" = PASS ] || die "$gate result is $result"
 done
@@ -45,7 +51,7 @@ done
 sha=$(git rev-parse HEAD)
 body="Spec: $task
 
-Gates passed on tree $tree: make check, reviewer-code, reviewer-security.
+Gates passed on tree $tree: ${gates[*]}.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)"
 git push --quiet --force-with-lease -u origin "$branch"

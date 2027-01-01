@@ -65,6 +65,13 @@ setup; git rm -q tests/test_a.py; commit; pass; refuses "test files deleted"
 setup; printf 'def test_a():\n    assert True\n' > tests/test_a.py; commit; pass; refuses "tests were removed"
 setup; printf '\n\n@pytest.mark.skip\ndef test_c():\n    pass\n' >> tests/test_a.py; commit; pass; refuses "suppressed check"
 
+setup; mkdir web; echo x > web/a.css; commit; pass; refuses "no reviewer-design result"
+echo PASS > ".loop/reviewer-design.$(git rev-parse HEAD:./)"; run | grep -q SHIPPED || { echo "FAIL: web change"; exit 1; }
+setup; mkdir web; echo '/* impeccable-disable */' > web/a.css; commit; pass; refuses "suppressed check"
+setup; mkdir -p .claude/skills/new; echo x > .claude/skills/new/SKILL.md; commit; pass
+run | grep -q SHIPPED || { echo "FAIL: new skill"; exit 1; }
+git switch -qc feat/y; echo y > .claude/skills/new/SKILL.md; commit; pass; refuses "harness changed"
+
 # main moves on: platform-only commits keep verdicts valid after a rebase
 setup; pass; git switch -q main; echo x > ../infra/x; commit; git push -q origin main; git switch -q feat/x
 refuses "behind main"

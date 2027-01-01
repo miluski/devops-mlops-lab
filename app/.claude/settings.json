@@ -2,7 +2,14 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "defaultMode": "acceptEdits",
-    "allow": ["Bash(./scripts/ship.sh *)"],
+    "allow": [
+      "Bash(./scripts/ship.sh *)",
+      "Bash(./scripts/look.sh *)",
+      "Bash(./scripts/add-skill.sh *)",
+      "Skill",
+      "WebSearch",
+      "WebFetch"
+    ],
     "deny": [
       "Edit(/.claude/**)",
       "Edit(/.loop/**)",
@@ -15,33 +22,68 @@
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false,
-    "excludedCommands": ["./scripts/ship.sh *"],
+    "excludedCommands": [
+      "./scripts/ship.sh *",
+      "./scripts/look.sh *",
+      "./scripts/add-skill.sh *"
+    ],
     "filesystem": {
-      "allowWrite": ["../.git", "~/.cache/uv", "~/.local/share/uv", "~/Library/pnpm", "~/Library/Caches/pnpm"]
+      "allowWrite": [
+        "../.git",
+        "~/.cache/uv",
+        "~/.local/share/uv",
+        "~/Library/pnpm",
+        "~/Library/Caches/pnpm",
+        "~/.npm/_cacache"
+      ]
     },
     "network": {
       "allowLocalBinding": true,
-      "allowedDomains": ["pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "github.com"]
+      "allowedDomains": [
+        "pypi.org",
+        "files.pythonhosted.org",
+        "registry.npmjs.org",
+        "github.com",
+        "skills.sh"
+      ]
     }
   },
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Write|Edit|NotebookEdit|Bash",
-        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_verdict.py\"" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_verdict.py\""
+          }
+        ]
       }
     ],
     "SubagentStop": [
       {
-        "matcher": "reviewer-code|reviewer-security",
-        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_verdict.py\"" }]
+        "matcher": "reviewer-code|reviewer-security|reviewer-design",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_verdict.py\""
+          }
+        ]
       }
     ]
+  },
+  "env": {
+    "DISABLE_TELEMETRY": "1"
   }
 }

@@ -14,6 +14,7 @@ PLATFORM = re.compile(
 TEST_DIRS = {"tests", "__tests__", "e2e"}
 TEST_NAME = re.compile(r"^(test_.*\.py|.*_test\.py|conftest\.py|.*\.(test|spec)\.[jt]sx?)$")
 DEVS = {"backend-dev", "frontend-dev"}
+DESIGN = {"DESIGN.md", "PRODUCT.md", "design"}
 # Only options may sit between `git` and `push`, so `git stash push` stays allowed.
 SHIP_ONLY = re.compile(r"\bgit(\s+-\S+(\s+[^-\s]\S*)?)*\s+push\b|\bgh\s+(pr\s+merge|api)\b")
 
@@ -31,6 +32,8 @@ def check_path(raw: str, cwd: str, agent: str, app: Path) -> str | None:
         return f"{path.name} is platform work, which the repo owner writes by hand."
     if parts[0] == "specs" and agent != "planner":
         return "Only the planner writes specs. If the spec looks wrong, stop and say so."
+    if parts[0] in DESIGN and agent != "ux-researcher":
+        return "Only ux-researcher sets the design. Match the code to DESIGN.md, not the other way round."
     if agent in DEVS and (TEST_DIRS & set(parts[:-1]) or TEST_NAME.match(path.name)):
         return "Dev agents must not edit tests. If a test looks wrong, stop and say so."
     return None

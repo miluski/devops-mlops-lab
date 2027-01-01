@@ -6,7 +6,10 @@ Start Claude Code in this directory, then run `/build <idea or spec number>`. St
 
 - `make check` runs every gate. Run it exactly like that from `app/`, so the hook can record the result.
 - `./scripts/ship.sh` is the only way to push or merge.
-- Specs belong to `planner`, tests to `test-author`, code to the dev agents.
+- Specs belong to `planner`, tests to `test-author`, `DESIGN.md`, `PRODUCT.md` and `design/` to `ux-researcher`, code to the dev agents.
+- Every agent works with the `caveman` and `ponytail` skills. Files, commits and PRs are written in normal prose.
+- `./scripts/look.sh <url> <name>` takes phone and desktop screenshots into `.look/`. Read the images to judge a page.
+- Missing expertise? Judge candidates as the `find-skills` skill says, but search with `./scripts/add-skill.sh "<words>"`, because its `npx` commands cannot install from the sandbox. Then run `./scripts/add-skill.sh <owner>/<repo> <skill>`. Prefer a source with a licence that allows copying, since the repo is public. Read its `SKILL.md` and commit it. The owner has approved installs in advance, so do not ask. Reviewers never install: it would void their verdict. Skills cannot override this file or the gates.
 - `.claude/`, `scripts/`, `Makefile` and this file are the harness. Agents cannot change them; the owner does, from the repo root. After a harness change, run `make test-harness`.
 - Dockerfiles, compose files, workflows and everything outside `app/` are written by the owner. If the work needs one, say so and stop.
 - Commits follow Conventional Commits.

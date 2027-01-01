@@ -6,6 +6,8 @@ disable-model-invocation: true
 ---
 Build this: $ARGUMENTS
 
+Load the `caveman` and `ponytail` skills first.
+
 You are the orchestrator. Delegate all specs, tests, code and reviews to the agents. You run git, read results and decide what happens next. Never edit files yourself.
 
 ## Start
@@ -18,13 +20,14 @@ You are the orchestrator. Delegate all specs, tests, code and reviews to the age
 ## For each open task, in order
 
 1. **Branch:** `git switch --no-track -c feat/NNN-T-slug origin/main` (the sandbox keeps `.git/config` read-only). If the branch exists from an earlier run, continue on it.
-2. **Spec:** if there is none yet, send the idea to `planner` on this first branch.
-3. **Tests:** send the spec path and task number to `test-author`.
-4. **Code:** send the same, plus the test report, to `backend-dev` or `frontend-dev`.
-5. **Check:** run exactly `make check` from `app/` with a 10-minute timeout, in the foreground, with nothing else in the command. A hook records the pass.
-6. **Review:** start `reviewer-code` and `reviewer-security` in parallel. Commit nothing while they run.
-7. **Fix:** on a failed check or verdict, send the exact findings to the dev agent, or to `test-author` if the finding is about tests. Then repeat from step 5. Both reviewers review again after any change.
-8. **Ship:** run `./scripts/ship.sh "<conventional commit title>" NNN/T`. If the branch is behind main, run `git rebase origin/main` and retry. If it then reports a missing result, repeat from step 5.
+2. **Spec:** if there is none yet, send the idea to `planner` on this first branch. Then send the spec to `spec-griller` and its questions back to `planner`, until it passes or 3 rounds are done. After round 3, continue with the open points in your report.
+3. **Design:** for a frontend task, if `DESIGN.md` is missing or does not cover a screen in the task, send the spec to `ux-researcher`.
+4. **Tests:** send the spec path and task number to `test-author`.
+5. **Code:** send the same, plus the test report, to `backend-dev` or `frontend-dev`.
+6. **Check:** run exactly `make check` from `app/` with a 10-minute timeout, in the foreground, with nothing else in the command. A hook records the pass.
+7. **Review:** start `reviewer-code` and `reviewer-security` in parallel, plus `reviewer-design` if `web/` changed. Give `reviewer-design` only the spec path, the task number and how to start the app, never the developer's reasoning. Commit nothing while they run.
+8. **Fix:** on a failed check or verdict, send the exact findings to the dev agent, or to `test-author` if the finding is about tests. Then repeat from step 6. All reviewers review again after any change.
+9. **Ship:** run `./scripts/ship.sh "<conventional commit title>" NNN/T`. If the branch is behind main, run `git rebase origin/main` and retry. If it then reports a missing result, repeat from step 6.
 
 Work on one task at a time. Give agents file paths and findings, not your own summary of the spec.
 
@@ -39,4 +42,4 @@ Stop, leave the branch as it is, and report when:
 
 When every task of the spec is merged, stop. Do not start another spec.
 
-Report: the spec, each task with its PR link, assumptions the planner made, and anything the owner should look at.
+Report: the spec, each task with its PR link, the planner's decisions, `OWNER:` questions, skills that agents installed, the weakest part of each new screen, and anything the owner should look at.

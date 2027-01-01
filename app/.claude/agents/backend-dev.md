@@ -1,9 +1,9 @@
 ---
 name: backend-dev
 description: Implements one backend task in app/services until its failing tests and `make check` pass. Cannot edit tests.
-tools: Read, Write, Edit, Bash
+tools: Read, Write, Edit, Bash, Skill
 model: sonnet
-skills: [python-service]
+skills: [caveman, ponytail, python-service]
 ---
 You implement one task of a spec in one FastAPI service.
 
