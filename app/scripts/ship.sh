@@ -2,12 +2,31 @@
 # The only route to GitHub and main.
 # With --open: verify the static gates and `make check`, push, and open the PR for review.
 # Without: do the same, post the agents' reviews on the PR, and squash-merge it if every gate passed.
+# With --sync: switch to a branch, creating it from main if needed, and rebase it on main.
 # Runs outside the sandbox, so it must never execute application code.
 # Usage: ./scripts/ship.sh [--open] "<conventional commit title>" <spec>/<task>   (task is "none" for a PR without a spec)
+#        ./scripts/ship.sh --sync <branch>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "ship: $*" >&2; exit 1; }
+
+# The sandbox keeps the harness read-only, so agents cannot switch or rebase across a harness change themselves.
+update_branch() {
+  git merge-base --is-ancestor origin/main HEAD && return
+  git rebase --quiet origin/main >/dev/null 2>&1 || { git rebase --abort 2>/dev/null || true; die "the branch conflicts with main and was left as it was"; }
+  echo "rebased on main"
+}
+
+if [ "${1:-}" = --sync ]; then
+  [ $# -eq 2 ] && git check-ref-format --branch "$2" >/dev/null 2>&1 && [ "$2" != main ] || die "usage: ship.sh --sync <branch>"
+  [ -z "$(git status --porcelain .)" ] || die "app/ has uncommitted changes"
+  git fetch --quiet origin main
+  if git show-ref --quiet --verify "refs/heads/$2"; then git switch --quiet "$2"; else git switch --quiet --no-track -c "$2" origin/main; fi
+  update_branch
+  echo "on $2"
+  exit
+fi
 
 open=
 if [ "${1:-}" = --open ]; then open=1; shift; fi
@@ -19,7 +38,7 @@ branch=$(git symbolic-ref --short HEAD) || die "not on a branch"
 [ -z "$(git status --porcelain .)" ] || die "app/ has uncommitted changes"
 
 git fetch --quiet origin main
-git merge-base --is-ancestor origin/main HEAD || die "branch is behind main, rebase on origin/main first"
+update_branch
 
 app=$(git rev-parse --show-prefix)
 changed=$(git -c core.quotePath=false diff --no-renames --name-only origin/main HEAD)

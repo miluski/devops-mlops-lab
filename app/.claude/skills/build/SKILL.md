@@ -21,7 +21,7 @@ Nobody is watching. Never ask a question or wait for the owner: decide, record t
 
 ## For each open task, in order
 
-1. **Branch:** `git switch --no-track -c feat/NNN-T-slug origin/main` (the sandbox keeps `.git/config` read-only). If the branch exists from an earlier run, continue on it. If its PR is a parked draft, first send the review findings to `planner` to split or simplify the task, and keep the new tasks in the spec.
+1. **Branch:** `./scripts/ship.sh --sync feat/NNN-T-slug`. It creates the branch from main, or continues one from an earlier run and brings it up to date. Never switch or rebase with git yourself: the sandbox blocks it when the harness has changed. If its PR is a parked draft, first send the review findings to `planner` to split or simplify the task, and keep the new tasks in the spec.
 2. **Spec:** if there is none yet, send the idea to `planner` on this first branch. Then send the spec to `spec-griller` and its questions back to `planner`, until it passes or 3 rounds are done. After round 3, continue with the open points in your report.
 3. **Design:** for a frontend task, if `DESIGN.md` is missing or does not cover a screen in the task, send the spec to `ux-researcher`.
 4. **Tests:** send the spec path and task number to `test-author`.
@@ -29,7 +29,7 @@ Nobody is watching. Never ask a question or wait for the owner: decide, record t
 6. **Check:** run exactly `make check` from `app/` with a 10-minute timeout, in the foreground, with nothing else in the command. A hook records the pass.
 7. **Open the PR:** `./scripts/ship.sh --open "<conventional commit title>" NNN/T`. Repeat it after every fix, so the PR shows the current code.
 8. **Review:** start `reviewer-code` and `reviewer-security` in parallel, plus `reviewer-design` if `web/` changed. Give `reviewer-design` only the spec path, the task number and how to start the app, never the developer's reasoning. Commit nothing while they run.
-9. **Merge or fix:** run `./scripts/ship.sh "<same title>" NNN/T`. It posts the reviews on the PR and merges when every gate passed. If it refuses because of a verdict or CI, send the exact findings to the dev agent, or to `test-author` if the finding is about tests. Then repeat from step 6. All reviewers review again after any change. If the branch is behind main, run `git rebase origin/main` and retry. If it then reports a missing result, repeat from step 6.
+9. **Merge or fix:** run `./scripts/ship.sh "<same title>" NNN/T`. It posts the reviews on the PR and merges when every gate passed. If it refuses because of a verdict or CI, send the exact findings to the dev agent, or to `test-author` if the finding is about tests. Then repeat from step 6. All reviewers review again after any change. It also rebases the branch when main has moved. If it then reports a missing result, repeat from step 6. If it reports a conflict, merge `origin/main` into the branch, resolve it through the dev agent, and repeat from step 6.
 
 Work on one task at a time. Give agents file paths and findings, not your own summary of the spec.
 
