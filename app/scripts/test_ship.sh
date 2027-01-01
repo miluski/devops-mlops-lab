@@ -13,7 +13,8 @@ mkdir "$tmp/bin"
 cat > "$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
 case "$1 $2" in
-  "pr list") echo 0 ;;
+  "pr list") echo "${FAKE_PRS:-0}" ;;
+  "pr ready") echo ready >> "$GH_LOG" ;;
   "pr create") echo created >> "$GH_LOG" ;;
   "pr comment") cat >> "$GH_LOG" ;;
   "pr view") echo "${FAKE_CHECKS:-0}" ;;
@@ -87,6 +88,9 @@ if grep -q "@someone" "$GH_LOG"; then echo "FAIL: comment notifies a user"; exit
 refuses "reviewer-code result is FAIL"
 [ "$(grep -c BLOCKING "$GH_LOG")" = 1 ] || { echo "FAIL: posted twice"; exit 1; }
 setup; rm -rf .loop; if out=$(./scripts/ship.sh --open "feat: x" 001/1 2>&1); then echo "FAIL: opened unchecked"; exit 1; fi
+
+setup; pass; : > "$GH_LOG"; FAKE_PRS=1 run | grep -q SHIPPED || { echo "FAIL: parked PR"; exit 1; }
+grep -q ready "$GH_LOG" || { echo "FAIL: draft not reopened"; exit 1; }
 
 # main moves on: platform-only commits keep verdicts valid after a rebase
 setup; pass; git switch -q main; echo x > ../infra/x; commit; git push -q origin main; git switch -q feat/x

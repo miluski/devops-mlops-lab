@@ -63,6 +63,8 @@ body="Spec: $task
 git push --quiet --force-with-lease -u origin "$branch"
 if [ "$(gh pr list --head "$branch" --json number --jq length)" = 0 ]; then
   gh pr create --base main --head "$branch" --title "$title" --body "$body"
+else
+  gh pr ready "$branch" >/dev/null  # A parked draft is back in review.
 fi
 if [ -n "$open" ]; then echo "OPENED $task"; exit; fi
 

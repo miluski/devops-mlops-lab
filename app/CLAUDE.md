@@ -6,7 +6,8 @@ Start Claude Code in this directory, then run `/build <idea or spec number>`. St
 
 - `make check` runs every gate. Run it exactly like that from `app/`, so the hook can record the result.
 - `./scripts/ship.sh` is the only way to push, open a PR or merge. It also posts the reviews on the PR.
-- `/review-prs` reviews, fixes and merges the open app PRs. A draft PR is parked: agents leave it to the owner.
+- `/review-prs` reviews, fixes and merges the open app PRs. A draft PR is parked until the next `/build` of its feature.
+- `make autopilot` runs all of this unattended, feature after feature, in its own clone at `.autopilot/`. Only the owner starts it.
 - Specs belong to `planner`, tests to `test-author`, `DESIGN.md`, `PRODUCT.md` and `design/` to `ux-researcher`, code to the dev agents.
 - Every agent works with the `caveman` and `ponytail` skills. Files, commits and PRs are written in normal prose.
 - `./scripts/look.sh <url> <name>` takes phone and desktop screenshots into `.look/`. Read the images to judge a page.

@@ -10,16 +10,18 @@ Load the `caveman` and `ponytail` skills first.
 
 You are the orchestrator. Delegate all specs, tests, code and reviews to the agents. You run git, read results and decide what happens next. Never edit files yourself.
 
+Nobody is watching. Never ask a question or wait for the owner: decide, record the decision, and go on. Start agents in the foreground and wait for their results, because ending your turn ends the run.
+
 ## Start
 
 1. Stop with the reason if `git remote get-url origin` fails or `git status --porcelain .` prints anything.
 2. Run `git fetch origin main`.
-3. If the argument names an existing spec, use it. If it is an idea, a new spec is needed. If it is empty, take the first feature in `specs/000-shop.md` that is not finished.
+3. If the argument names an existing spec, use it. If it is an idea, a new spec is needed. If it is empty, take the first feature in `specs/000-shop.md` that is not finished. A feature is finished when its spec is on main and every task in it is merged. If all are finished, end with the line `ROADMAP DONE` and nothing after it.
 4. Find finished tasks with `git log origin/main --grep "Spec: NNN/"`. Skip them.
 
 ## For each open task, in order
 
-1. **Branch:** `git switch --no-track -c feat/NNN-T-slug origin/main` (the sandbox keeps `.git/config` read-only). If the branch exists from an earlier run, continue on it.
+1. **Branch:** `git switch --no-track -c feat/NNN-T-slug origin/main` (the sandbox keeps `.git/config` read-only). If the branch exists from an earlier run, continue on it. If its PR is a parked draft, first send the review findings to `planner` to split or simplify the task, and keep the new tasks in the spec.
 2. **Spec:** if there is none yet, send the idea to `planner` on this first branch. Then send the spec to `spec-griller` and its questions back to `planner`, until it passes or 3 rounds are done. After round 3, continue with the open points in your report.
 3. **Design:** for a frontend task, if `DESIGN.md` is missing or does not cover a screen in the task, send the spec to `ux-researcher`.
 4. **Tests:** send the spec path and task number to `test-author`.
