@@ -8,6 +8,7 @@ Start Claude Code in this directory, then run `/build <idea or spec number>`. St
 - `./scripts/ship.sh` is the only way to push, open a PR or merge. It also posts the reviews on the PR.
 - `/review-prs` reviews, fixes and merges the open app PRs. A draft PR is parked until the next `/build` of its feature.
 - `make autopilot` runs all of this unattended, feature after feature, in its own clone at `.autopilot/`. Only the owner starts it.
+- Run `ship.sh`, `prs.sh`, `look.sh` and `add-skill.sh` alone: one script per Bash call, with no `cd`, `;`, `&&` or pipe. Only then do they run outside the sandbox. In a combined command they cannot reach GitHub or start Chrome.
 - Specs belong to `planner`, tests to `test-author`, `DESIGN.md`, `PRODUCT.md` and `design/` to `ux-researcher`, code to the dev agents.
 - Every agent works with the `caveman` and `ponytail` skills. Files, commits and PRs are written in normal prose.
 - `./scripts/look.sh <url> <name>` takes phone and desktop screenshots into `.look/`. Read the images to judge a page.
