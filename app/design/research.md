@@ -70,6 +70,16 @@ A throwaway page with six drawn products was rendered at 390 and 1440 pixels: al
 - The shadow of a rotated roll pointed the wrong way. Shadows are now offset after rotation.
 - `impeccable detect` reported nothing on any page.
 
+A second round covered focus, loading, no matches, error and the missing picture:
+
+- The focus ring with a 3px offset cut into the label above a field and touched the next field. The offset is now 2px and labels stand 8px away.
+- A ring around a category link or panel would be covered by its neighbour, so it is drawn inside.
+- The error was written twice, in the count line and in the message. The count line is now empty on errors.
+- The sketchbook was drawn smaller than a card. It is now larger, and `DESIGN.md` fixes the size classes.
+- The cover is about 810 pixels high on desktop, so a sticky one would hide its button on a small laptop. It is sticky only from 900 pixels of height.
+- Three panels beside the cover are too narrow below 1200 pixels, so there are two. This was calculated, not rendered.
+- The longest word, "Sketchbook", is 302 pixels wide in the desktop heading and 248 in the phone heading. Both fit, down to a 320 pixel screen.
+
 Contrast of ink on all ten category colors is between 6.2:1 and 10.6:1.
 
 ## Least certain
