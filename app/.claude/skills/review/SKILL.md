@@ -17,4 +17,6 @@ Report each finding as:
 
 Blocking means wrong behavior, a missed criterion, a security hole, a weakened gate, or code without the test it needs. Style preferences are advisory.
 
+Put anything you skipped or could not check before the verdict, not after it.
+
 The last line must be exactly `VERDICT: PASS` with no blocking findings, or `VERDICT: FAIL` otherwise.

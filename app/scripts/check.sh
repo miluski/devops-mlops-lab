@@ -25,6 +25,7 @@ for dir in web/*/; do
     pnpm exec eslint . --max-warnings 0
     pnpm exec tsc -b --noEmit
     pnpm exec vitest run
+    ../../.claude/skills/impeccable/scripts/impeccable detect --no-config src
     pnpm run build
   )
 done

@@ -51,7 +51,10 @@ def main() -> int:
         return 0
     loop = app / ".loop"
     loop.mkdir(exist_ok=True)
-    (loop / f"{gate}.{git(app, 'rev-parse', 'HEAD:./')}").write_text(result + "\n")
+    record = f"{gate}.{git(app, 'rev-parse', 'HEAD:./')}"
+    (loop / record).write_text(result + "\n")
+    if gate != "check":
+        (loop / f"{record}.md").write_text(event["last_assistant_message"])  # ship.sh posts it on the PR.
     return 0
 
 
