@@ -1,6 +1,8 @@
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -8,6 +10,7 @@ from sqlalchemy.orm import Session
 from catalog.db import Category, Product, get_session
 
 PAGE_SIZE = 12
+PICTURES = Path(__file__).parent / "pictures"
 
 router = APIRouter(prefix="/api/catalog")
 
@@ -29,6 +32,7 @@ class ProductOut(BaseModel):
     name: str
     price_cents: int
     category: CategoryOut
+    image_url: str
 
 
 class ProductDetail(ProductOut):
@@ -91,6 +95,14 @@ def get_product(db: Db, product_id: str) -> ProductDetail:
     if product is None:
         raise HTTPException(404, "Product not found")
     return ProductDetail.model_validate(product)
+
+
+@router.get("/images/{product_id}.svg", response_class=FileResponse)
+def get_picture(db: Db, product_id: str) -> FileResponse:
+    # Only known ids reach the file system.
+    if db.get(Product, product_id) is None:
+        raise HTTPException(404, "Product not found")
+    return FileResponse(PICTURES / f"{product_id}.svg", media_type="image/svg+xml")
 
 
 @router.get("/categories")

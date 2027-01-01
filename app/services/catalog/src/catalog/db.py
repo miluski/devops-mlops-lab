@@ -35,6 +35,10 @@ class Product(Base):
     category_id: Mapped[str] = mapped_column(ForeignKey("categories.id"))
     category: Mapped[Category] = relationship(lazy="joined")
 
+    @property
+    def image_url(self) -> str:
+        return f"/api/catalog/images/{self.id}.svg"
+
 
 def init() -> None:
     """Create the tables and, when there are no products, the seed data."""
