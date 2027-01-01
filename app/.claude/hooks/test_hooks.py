@@ -88,7 +88,9 @@ def test_record(app: Path) -> None:
     assert recorded("reviewer-code") is None
     assert review("Fine.\n\n**VERDICT: PASS**") == 0
     assert recorded("reviewer-code") == "PASS"
-    assert next((app / ".loop").glob("*.md")).read_text().startswith("Fine.")
+    assert next((app / ".loop").glob("*.md")).read_text() == (
+        f"<!-- {sh(app, 'git branch --show-current')} -->\nFine.\n\n**VERDICT: PASS**"
+    )
     assert review("VERDICT: PASS\nVERDICT: FAIL") == 0
     assert recorded("reviewer-code") == "FAIL"
 

@@ -54,7 +54,9 @@ def main() -> int:
     record = f"{gate}.{git(app, 'rev-parse', 'HEAD:./')}"
     (loop / record).write_text(result + "\n")
     if gate != "check":
-        (loop / f"{record}.md").write_text(event["last_assistant_message"])  # ship.sh posts it on the PR.
+        # ship.sh posts it on the PR of the branch named in the first line.
+        branch = git(app, "branch", "--show-current")
+        (loop / f"{record}.md").write_text(f"<!-- {branch} -->\n{event['last_assistant_message']}")
     return 0
 
 

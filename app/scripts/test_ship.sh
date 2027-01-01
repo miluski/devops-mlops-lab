@@ -81,12 +81,19 @@ grep -q created "$GH_LOG" || { echo "FAIL: no PR"; exit 1; }
 [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ] || { echo "FAIL: --open merged"; exit 1; }
 tree=$(git rev-parse HEAD:./)
 echo FAIL > ".loop/reviewer-code.$tree"; echo PASS > ".loop/reviewer-security.$tree"
-echo "BLOCKING $(git rev-parse --show-toplevel)/app/code.py:1: bug, see @someone" > ".loop/reviewer-code.$tree.md"
+printf '%s\n' "<!-- feat/x -->" "BLOCKING $(git rev-parse --show-toplevel)/app/code.py:1: bug, see @someone" > ".loop/reviewer-code.$tree.md"
 refuses "reviewer-code result is FAIL"
 grep -q "^BLOCKING app/code.py:1: bug" "$GH_LOG" || { echo "FAIL: review not posted"; exit 1; }
 if grep -q "@someone" "$GH_LOG"; then echo "FAIL: comment notifies a user"; exit 1; fi
 refuses "reviewer-code result is FAIL"
 [ "$(grep -c BLOCKING "$GH_LOG")" = 1 ] || { echo "FAIL: posted twice"; exit 1; }
+# a FAIL that went straight to a fix is posted when the fix is pushed; other branches' reviews are not
+printf '%s\n' "<!-- feat/x -->" "EARLIER" > .loop/reviewer-design.old.md
+printf '%s\n' "<!-- feat/other -->" "FOREIGN" > .loop/reviewer-design.other.md
+echo 'x = 3' > code.py; commit; echo PASS > ".loop/check.$(git rev-parse HEAD:./)"
+./scripts/ship.sh --open "feat: x" 001/1 >/dev/null 2>&1
+grep -q EARLIER "$GH_LOG" || { echo "FAIL: earlier review not posted"; exit 1; }
+if grep -q FOREIGN "$GH_LOG"; then echo "FAIL: posted another branch's review"; exit 1; fi
 setup; rm -rf .loop; if out=$(./scripts/ship.sh --open "feat: x" 001/1 2>&1); then echo "FAIL: opened unchecked"; exit 1; fi
 
 setup; pass; : > "$GH_LOG"; FAKE_PRS=1 run | grep -q SHIPPED || { echo "FAIL: parked PR"; exit 1; }
