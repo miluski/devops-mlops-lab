@@ -94,8 +94,19 @@ grep -q ready "$GH_LOG" || { echo "FAIL: draft not reopened"; exit 1; }
 
 # main moves on: platform-only commits keep verdicts valid after a rebase
 setup; pass; git switch -q main; echo x > ../infra/x; commit; git push -q origin main; git switch -q feat/x
-refuses "behind main"
-git rebase -q origin/main; run | grep -q SHIPPED || { echo "FAIL: rebase over platform change"; exit 1; }
+run | grep -q SHIPPED || { echo "FAIL: rebase over platform change"; exit 1; }
+
+# main changes the harness or app: the branch is rebased, and the old results no longer count
+on_main() { git switch -q main; eval "$1"; commit; git push -q origin main; git switch -q feat/x; }
+setup; pass; on_main "echo '# new' >> scripts/ship.sh"; refuses "no check result"
+git merge-base --is-ancestor origin/main HEAD || { echo "FAIL: not rebased"; exit 1; }
+setup; on_main "echo 'x = 9' > code.py"; pass; before=$(git rev-parse HEAD); refuses "conflicts with main"
+[ "$(git rev-parse HEAD)" = "$before" ] && [ -z "$(git status --porcelain)" ] || { echo "FAIL: conflict left a mess"; exit 1; }
+
+setup; on_main "echo '# new' >> scripts/ship.sh"; git switch -q main
+./scripts/ship.sh --sync feat/x | grep -q "on feat/x" && grep -q "# new" scripts/ship.sh && [ -f code.py ] || { echo "FAIL: sync"; exit 1; }
+./scripts/ship.sh --sync feat/new >/dev/null && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "FAIL: sync new branch"; exit 1; }
+if ./scripts/ship.sh --sync main 2>/dev/null; then echo "FAIL: synced main"; exit 1; fi
 
 with_workflow() {
   setup; git switch -q main; mkdir -p ../.github/workflows; echo x > ../.github/workflows/ci.yml
