@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.2",
+    "@fontsource/londrina-solid": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
