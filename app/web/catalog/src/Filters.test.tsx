@@ -1,7 +1,7 @@
 // Search, price and category filters, spec 001 task 4. The fake API applies the filters and
 // rejects what the real one rejects. Category requests and 10 second limits run on setTimeout.
 // AC27 (390 px) has no test here: jsdom has no layout, so it is judged from look.sh screenshots.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -661,11 +661,11 @@ describe('slow responses', () => {
 })
 
 describe('categories that cannot be loaded', () => {
+  // Only the category navigation: products are links too.
   const categoryLinks = () =>
-    screen
+    within(screen.getByRole('navigation', { name: 'Categories' }))
       .getAllByRole('link')
       .map((link) => link.textContent)
-      .filter((name) => !['Gatefold', 'Previous', 'Next'].includes(name ?? ''))
 
   it.each<[string, Reply]>([
     ['answers 500', serverError],

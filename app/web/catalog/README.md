@@ -1,6 +1,6 @@
 # catalog (web)
 
-The shop's product screens, as a React app. It calls the catalog service by root-relative path (`/api/catalog`).
+The shop's product screens, as a React app. The list is at `/products` and one product at `/products/{id}`. It calls the catalog service by root-relative path (`/api/catalog`).
 
 ## Run
 

@@ -1,59 +1,78 @@
 import { useEffect, useRef, useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { fetchCategories, fetchProducts } from './api.ts'
 import type { Category, Product, ProductPage } from './api.ts'
 import { FilterForm } from './FilterForm.tsx'
 import { countLine, euros, parseFilters, productsUrl } from './filters.ts'
+import { ProductPage as ProductScreen } from './ProductPage.tsx'
+import { load, Picture, useHeading, Wordmark } from './shared.tsx'
+import type { Follow, Request } from './shared.tsx'
 
-const TIMEOUT_MS = 10_000
 const PAGE_SIZE = 12
 
-// A new object for every request, so an older response can never pass for the current one.
-// `visit` counts navigations: "Try again" repeats a request without one.
-type Request = { search: string; visit: number }
 type Result = { request: Request; data: ProductPage | null }
 
 function currentRequest(visit = 0): Request {
   if (window.location.pathname === '/') {
     window.history.replaceState(null, '', `/products${window.location.search}`)
   }
-  return { search: window.location.search, visit }
-}
-
-/** Runs a request that fails after 10 seconds. Returns the effect cleanup, which drops the answer. */
-function load<T>(run: (signal: AbortSignal) => Promise<T>, done: (value: T | null) => void) {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-  let stale = false
-  run(controller.signal)
-    .catch(() => null)
-    .then((value) => {
-      clearTimeout(timer)
-      if (!stale) done(controller.signal.aborted ? null : value)
-    })
-  return () => {
-    stale = true
-    clearTimeout(timer)
-    controller.abort()
-  }
+  const { pathname: path, search } = window.location
+  return { path, search, visit }
 }
 
 export function App() {
   const [request, setRequest] = useState(() => currentRequest())
-  const [result, setResult] = useState<Result | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
-  const heading = useRef<HTMLHeadingElement>(null)
   // Set when the control in use is about to disappear, so that focus is not lost with it.
-  const focusHeading = useRef(false)
+  const focusRef = useRef(false)
 
   useEffect(() => {
-    const onPopState = () => {
-      focusHeading.current = false
-      setRequest((previous) => currentRequest(previous.visit + 1))
-    }
+    const onPopState = () =>
+      setRequest((previous) => {
+        const next = currentRequest(previous.visit + 1)
+        focusRef.current = next.path !== previous.path
+        return next
+      })
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
+
+  function go(url: string, losesControl: boolean) {
+    // The same address again adds no history entry, or Back would seem to do nothing.
+    const same = new URL(url, window.location.href).href === window.location.href
+    window.history[same ? 'replaceState' : 'pushState'](null, '', url)
+    document.documentElement.scrollTop = 0
+    const next = currentRequest(request.visit + 1)
+    focusRef.current = losesControl || next.path !== request.path
+    setRequest(next)
+  }
+
+  const follow: Follow = (event, losesControl = true) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    go(event.currentTarget.href, losesControl)
+  }
+
+  function retry() {
+    focusRef.current = true
+    setRequest({ ...request })
+  }
+
+  const id = /^\/products\/([^/]+)\/?$/.exec(request.path)?.[1]
+  const screen = { request, focusRef, follow, onRetry: retry }
+  return id ? <ProductScreen key={id} id={id} {...screen} /> : <ProductList {...screen} go={go} />
+}
+
+type ListProps = {
+  request: Request
+  focusRef: RefObject<boolean>
+  follow: Follow
+  onRetry: () => void
+  go: (url: string, losesControl: boolean) => void
+}
+
+function ProductList({ request, focusRef, follow, onRetry, go }: ListProps) {
+  const [result, setResult] = useState<Result | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
 
   useEffect(() => load(fetchCategories, (items) => setCategories(items ?? [])), [])
 
@@ -77,36 +96,7 @@ export function App() {
       (first?.id === category ? first.name : 'Products'))
     : 'All paper'
 
-  useEffect(() => {
-    document.title = `${title}, Gatefold`
-  }, [title])
-
-  useEffect(() => {
-    if (loading || !focusHeading.current) return
-    focusHeading.current = false
-    // Only focus that was lost with its control: the visitor may have moved on during the load.
-    if (document.activeElement === document.body) heading.current?.focus()
-  }, [loading])
-
-  function go(url: string, losesControl: boolean) {
-    // The same address again adds no history entry, or Back would seem to do nothing.
-    const same = new URL(url, window.location.href).href === window.location.href
-    window.history[same ? 'replaceState' : 'pushState'](null, '', url)
-    focusHeading.current = losesControl
-    setRequest(currentRequest(request.visit + 1))
-  }
-
-  function follow(event: MouseEvent<HTMLAnchorElement>, losesControl = true) {
-    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    document.documentElement.scrollTop = 0
-    go(event.currentTarget.href, losesControl)
-  }
-
-  function retry() {
-    focusHeading.current = true
-    setRequest({ ...request })
-  }
+  const heading = useHeading(title, loading, focusRef)
 
   const count = data ? countLine(data.total, filters) : ''
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
@@ -118,7 +108,7 @@ export function App() {
   } else if (!data) {
     results = (
       <Message title="Products did not load" text="The shop did not answer. Your filters are kept.">
-        <button type="button" className="button" onClick={retry}>
+        <button type="button" className="button" onClick={onRetry}>
           Try again
         </button>
       </Message>
@@ -148,7 +138,7 @@ export function App() {
       <>
         <ul className="panels">
           {data.items.map((product) => (
-            <Panel key={product.id} product={product} />
+            <Panel key={product.id} product={product} follow={follow} />
           ))}
         </ul>
         <nav className="pager" aria-label="Pages">
@@ -171,9 +161,7 @@ export function App() {
   return (
     <div className="sheet" data-category={category ?? undefined}>
       <header className="cover">
-        <a className="wordmark" href="/products" onClick={(event) => follow(event, false)}>
-          Gatefold
-        </a>
+        <Wordmark follow={follow} />
         <div>
           <h1 ref={heading} tabIndex={-1}>
             {title}
@@ -209,17 +197,14 @@ export function App() {
   )
 }
 
-function Panel({ product }: { product: Product }) {
-  const [broken, setBroken] = useState(false)
+function Panel({ product, follow }: { product: Product; follow: Follow }) {
   return (
     <li className="panel" data-category={product.category.id}>
-      {broken ? (
-        <span className="picture">No picture</span>
-      ) : (
-        <img className="picture" src={product.image_url} alt="" onError={() => setBroken(true)} />
-      )}
-      <h2>{product.name}</h2>
-      <p className="price">{euros(product.price_cents)}</p>
+      <a href={`/products/${product.id}`} onClick={follow}>
+        <Picture src={product.image_url} alt="" />
+        <h2>{product.name}</h2>
+        <p className="price">{euros(product.price_cents)}</p>
+      </a>
     </li>
   )
 }
