@@ -1,8 +1,10 @@
+export type Category = { id: string; name: string }
+
 export type Product = {
   id: string
   name: string
   price_cents: number
-  category: { id: string; name: string }
+  category: Category
   image_url: string
 }
 
@@ -12,14 +14,15 @@ type Fields = Record<string, unknown>
 
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null
 
+const isCategory = (value: unknown): value is Category =>
+  isObject(value) && typeof value.id === 'string' && typeof value.name === 'string'
+
 const isProduct = (value: unknown) =>
   isObject(value) &&
   typeof value.id === 'string' &&
   typeof value.name === 'string' &&
   Number.isInteger(value.price_cents) &&
-  isObject(value.category) &&
-  typeof value.category.id === 'string' &&
-  typeof value.category.name === 'string' &&
+  isCategory(value.category) &&
   typeof value.image_url === 'string'
 
 function isProductPage(value: unknown): value is ProductPage {
@@ -34,10 +37,22 @@ function isProductPage(value: unknown): value is ProductPage {
   )
 }
 
-export async function fetchProducts(search: string, signal: AbortSignal): Promise<ProductPage> {
-  const response = await fetch(`/api/catalog/products${search}`, { signal })
+async function getJson(path: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(`/api/catalog/${path}`, { signal })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const body: unknown = await response.json()
+  return response.json()
+}
+
+export async function fetchProducts(search: string, signal: AbortSignal): Promise<ProductPage> {
+  const body = await getJson(`products${search}`, signal)
   if (!isProductPage(body)) throw new Error('Unexpected response')
   return body
+}
+
+export async function fetchCategories(signal: AbortSignal): Promise<Category[]> {
+  const body = await getJson('categories', signal)
+  if (!isObject(body) || !Array.isArray(body.items) || !body.items.every(isCategory)) {
+    throw new Error('Unexpected response')
+  }
+  return body.items
 }
