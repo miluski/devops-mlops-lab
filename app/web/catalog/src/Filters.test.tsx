@@ -851,3 +851,61 @@ describe('keyboard', () => {
     expect(filters()).toEqual({})
   })
 })
+
+describe('focus after the visitor moved on during a load', () => {
+  /** Chooses "Next" and holds the response back. */
+  async function startNextPage() {
+    const api = fakeApi()
+    open()
+    await loaded()
+    const next = held()
+    api.products = next.reply
+    await userEvent.click(control('Next'))
+    return next
+  }
+
+  async function arrive(response: { release: () => void }) {
+    response.release()
+    await screen.findByText('Page 2 of 3')
+  }
+
+  it('AC21 AC29 keeps focus and keystrokes in the search field', async () => {
+    const next = await startNextPage()
+
+    await userEvent.type(search(), 'mo')
+    await arrive(next)
+    await userEvent.keyboard('ss')
+
+    expect(search()).toHaveFocus()
+    expect(search().value).toBe('moss')
+  })
+
+  it('AC20 AC21 AC29 keeps focus on a wrong price field', async () => {
+    const next = await startNextPage()
+
+    await enter(from(), 'abc')
+    await userEvent.click(submitButton())
+    expect(from()).toHaveFocus()
+    await arrive(next)
+
+    expect(from()).toHaveFocus()
+  })
+})
+
+describe('history', () => {
+  it('AC17 adds no history entry when a submit changes nothing', async () => {
+    const api = fakeApi()
+    open()
+    await loaded()
+    // A real change first, which also leaves no forward entries for a push to replace.
+    await enter(search(), 'pear')
+    await submit()
+    const entries = window.history.length
+    const before = api.requests.length
+
+    await submit()
+
+    expect(api.requests.length).toBeGreaterThan(before)
+    expect(window.history.length).toBe(entries)
+  })
+})
