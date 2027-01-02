@@ -5,6 +5,10 @@
   --ink-hover: #3b3563;
   --sheet: #f4f3f8;
   --sheet-shade: #e6e4ee;
+  --field: #fdfcff;
+  --border: 2px;
+  --border-error: 4px;
+  --focus-inset: -6px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -28,6 +32,7 @@
   --text-lead: 400 1.25rem/1.5 var(--body);
   --text-body: 400 1.0625rem/1.5 var(--body);
   --text-strong: 600 1.0625rem/1.5 var(--body);
+  --text-label: 600 0.9375rem/1.5 var(--body);
   --measure: 34ch;
 }
 
@@ -84,6 +89,7 @@ ul {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--lit);
 }
 
 .cover {
@@ -113,6 +119,89 @@ h1 {
   margin-top: var(--space-2);
   min-height: 1lh;
   font: var(--text-strong);
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  margin: 0 calc(-1 * var(--side));
+}
+
+.categories a {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 var(--side);
+  background: var(--lit);
+  color: var(--ink);
+  font: var(--text-strong);
+  text-decoration: none;
+}
+
+.categories a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.categories a[aria-current] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  align-items: end;
+  align-self: stretch;
+  gap: var(--space-4) var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--text-label);
+}
+
+.search,
+.field-error {
+  grid-column: 1 / -1;
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: var(--border) solid var(--ink);
+  border-radius: 0;
+  appearance: none;
+  background: var(--field);
+  color: var(--ink);
+  font: var(--text-strong);
+}
+
+.field input[aria-invalid] {
+  border-width: var(--border-error);
+}
+
+.field-error {
+  padding: var(--space-2) var(--space-3);
+  background: var(--field);
+  font: var(--text-strong);
+}
+
+.filters .button {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.filters .field-error ~ .button {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .results {
@@ -228,6 +317,14 @@ h1:focus-visible {
   outline-offset: 4px;
 }
 
+.categories a:focus-visible {
+  outline-offset: var(--focus-inset);
+}
+
+.categories a[aria-current]:focus-visible {
+  outline-color: var(--sheet);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -242,6 +339,11 @@ h1:focus-visible {
   .panel:nth-child(4n + 2),
   .panel:nth-child(4n + 3) {
     background: var(--shade);
+  }
+
+  /* Most names take two lines here, so empty panels keep room for two. */
+  .placeholder h2 {
+    min-height: 2lh;
   }
 }
 
@@ -259,6 +361,23 @@ h1:focus-visible {
   .cover {
     gap: var(--space-5);
     align-self: start;
+  }
+
+  .categories {
+    flex-direction: column;
+  }
+
+  .categories a {
+    flex: none;
+  }
+
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filters .button {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 
   .panel {
