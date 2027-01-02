@@ -87,7 +87,6 @@ export function App() {
 
   const count = data ? `${data.total} ${data.total === 1 ? 'product' : 'products'}` : ''
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
-  const noMatches = data?.total === 0
 
   let results: ReactNode
   if (loading) {
@@ -98,16 +97,6 @@ export function App() {
         <button type="button" className="button" onClick={retry}>
           Try again
         </button>
-      </Message>
-    )
-  } else if (noMatches) {
-    const params = new URLSearchParams(request.search)
-    const narrowed = ['q', 'min_price', 'max_price'].some((name) => params.get(name))
-    results = (
-      <Message title="No products match" text={narrowed ? 'Try fewer words or a wider price range.' : undefined}>
-        <a className="button" href="/products" onClick={follow}>
-          Show all products
-        </a>
       </Message>
     )
   } else if (data.items.length === 0) {
@@ -159,7 +148,7 @@ export function App() {
       <main className="results">
         {results}
         <p className="visually-hidden" role="status">
-          {failed ? 'Products did not load' : noMatches ? 'No products match' : count}
+          {failed ? 'Products did not load' : count}
         </p>
       </main>
     </div>
