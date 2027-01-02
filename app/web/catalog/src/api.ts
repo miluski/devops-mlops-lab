@@ -8,6 +8,8 @@ export type Product = {
   image_url: string
 }
 
+export type ProductDetail = Product & { description: string }
+
 export type ProductPage = { items: Product[]; total: number; page: number; page_size: number }
 
 type Fields = Record<string, unknown>
@@ -17,7 +19,7 @@ const isObject = (value: unknown): value is Fields => typeof value === 'object' 
 const isCategory = (value: unknown): value is Category =>
   isObject(value) && typeof value.id === 'string' && typeof value.name === 'string'
 
-const isProduct = (value: unknown) =>
+const isProduct = (value: unknown): value is Product =>
   isObject(value) &&
   typeof value.id === 'string' &&
   typeof value.name === 'string' &&
@@ -47,6 +49,20 @@ export async function fetchProducts(search: string, signal: AbortSignal): Promis
   const body = await getJson(`products${search}`, signal)
   if (!isProductPage(body)) throw new Error('Unexpected response')
   return body
+}
+
+export async function fetchProduct(
+  id: string,
+  signal: AbortSignal,
+): Promise<ProductDetail | 'missing'> {
+  const response = await fetch(`/api/catalog/products/${id}`, { signal })
+  if (response.status === 404) return 'missing'
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const body: unknown = await response.json()
+  if (!isProduct(body) || !('description' in body) || typeof body.description !== 'string') {
+    throw new Error('Unexpected response')
+  }
+  return { ...body, description: body.description }
 }
 
 export async function fetchCategories(signal: AbortSignal): Promise<Category[]> {
