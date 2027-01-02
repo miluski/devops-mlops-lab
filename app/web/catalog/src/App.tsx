@@ -84,7 +84,8 @@ export function App() {
   useEffect(() => {
     if (loading || !focusHeading.current) return
     focusHeading.current = false
-    heading.current?.focus()
+    // Only focus that was lost with its control: the visitor may have moved on during the load.
+    if (document.activeElement === document.body) heading.current?.focus()
   }, [loading])
 
   function go(url: string, losesControl: boolean) {
