@@ -18,4 +18,4 @@ Tables and seed data are created at startup when there are no products. Changed 
 
 ## API
 
-All under `/api/catalog`: `/products`, `/products/{id}`, `/categories`. See `specs/001-browse-catalog.md`.
+All under `/api/catalog`: `/products`, `/products/{id}`, `/categories`, `/images/{id}.svg`. Pictures are committed in `src/catalog/pictures/`. See `specs/001-browse-catalog.md`.
